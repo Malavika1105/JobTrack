@@ -1,9 +1,11 @@
 from flask import Flask, render_template, request, redirect, Response
 import sqlite3
 import csv
+from database import init_db
 import io
 from datetime import datetime
 app = Flask(__name__)
+init_db()
 def validate_application(company, position, date, status):
 
     valid_statuses = [
@@ -221,4 +223,4 @@ def export():
 
 
 if __name__ == '__main__':
-    app.run(debug=True)
+    app.run(debug=False)
