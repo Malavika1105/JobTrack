@@ -1,11 +1,82 @@
-from flask import Flask, render_template, request, redirect, Response
+from flask import Flask, render_template, request, redirect, Response, session
+from flask_wtf.csrf import CSRFProtect
+from database import init_db, seed_demo_data
+from datetime import datetime
+import time
+from flask import abort
+
 import sqlite3
 import csv
-from database import init_db
 import io
-from datetime import datetime
+import tempfile
+import os
+import uuid
+import re
+
+
+# Initialize Flask application
 app = Flask(__name__)
-init_db()
+
+
+# Application configuration
+DEMO_MODE = os.environ.get("DEMO_MODE") == "true"
+
+
+app.config["SECRET_KEY"] = os.environ.get("SECRET_KEY")
+
+if not DEMO_MODE and not app.config["SECRET_KEY"]:
+    app.config["SECRET_KEY"] = os.urandom(32)
+
+app.config["SESSION_COOKIE_HTTPONLY"] = True
+app.config["SESSION_COOKIE_SAMESITE"] = "Lax"
+app.config["SESSION_COOKIE_SECURE"] = (
+    DEMO_MODE and os.environ.get("LOCAL_DEMO_TEST") != "true"
+)
+# Limit incoming request size to 16 KB
+app.config["MAX_CONTENT_LENGTH"] = 16 * 1024
+
+# Demo storage limits
+MAX_DEMO_APPLICATIONS = 50
+MAX_DEMO_VISITORS = 100
+DEMO_EXPIRY_SECONDS = 24 * 60 * 60
+
+if DEMO_MODE and not app.config["SECRET_KEY"]:
+    raise RuntimeError("SECRET_KEY is required in demo mode")
+
+if not DEMO_MODE:
+    init_db()
+
+
+# Enable CSRF protection
+csrf = CSRFProtect(app)
+
+
+# Temporary demo database directory
+DEMO_DIR = os.path.join(tempfile.gettempdir(), "jobtrack_demo")
+
+# Remove expired demo databases
+def cleanup_demo_databases():
+
+    os.makedirs(DEMO_DIR, exist_ok=True)
+
+    current_time = time.time()
+
+    for filename in os.listdir(DEMO_DIR):
+
+        if not re.fullmatch(r"[a-f0-9]{32}\.db", filename):
+            continue
+
+        db_path = os.path.join(DEMO_DIR, filename)
+
+        try:
+            last_used = os.path.getmtime(db_path)
+
+            if current_time - last_used > DEMO_EXPIRY_SECONDS:
+                os.remove(db_path)
+
+        except FileNotFoundError:
+            continue
+# Validate application details
 def validate_application(company, position, date, status):
 
     valid_statuses = [
@@ -29,19 +100,56 @@ def validate_application(company, position, date, status):
     return None
 
 
-app = Flask(__name__)
+# Database connection
+# Database connection
+def get_db_connection():
 
+    if not DEMO_MODE:
+        return sqlite3.connect("jobs.db")
 
-# Display all applications
+    cleanup_demo_databases()
 
-# Display, search and filter applications
+    visitor_id = session.get("visitor_id")
+
+    if not visitor_id or not re.fullmatch(r"[a-f0-9]{32}", visitor_id):
+        visitor_id = uuid.uuid4().hex
+        session["visitor_id"] = visitor_id
+
+    db_path = os.path.join(DEMO_DIR, visitor_id + ".db")
+
+    if not os.path.exists(db_path):
+
+        databases = [
+            filename for filename in os.listdir(DEMO_DIR)
+            if re.fullmatch(r"[a-f0-9]{32}\.db", filename)
+        ]
+
+        if len(databases) >= MAX_DEMO_VISITORS:
+            abort(503, description="Demo is busy. Please try again later.")
+
+        temp_path = db_path + ".tmp"
+
+        try:
+            init_db(temp_path)
+            seed_demo_data(temp_path)
+            os.replace(temp_path, db_path)
+
+        finally:
+            if os.path.exists(temp_path):
+                os.remove(temp_path)
+
+    # Update last-used time
+    os.utime(db_path, None)
+
+    return sqlite3.connect(db_path)
 # Dashboard, search and filter
 @app.route('/')
 def home():
+
     search = request.args.get('search', '').strip()
     status = request.args.get('status', '')
 
-    conn = sqlite3.connect("jobs.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     # Dashboard statistics
@@ -69,8 +177,10 @@ def home():
 
     if search:
         query += " AND (company LIKE ? OR position LIKE ?)"
-        params.extend(['%' + search + '%',
-                       '%' + search + '%'])
+        params.extend([
+            '%' + search + '%',
+            '%' + search + '%'
+        ])
 
     if status:
         query += " AND status = ?"
@@ -96,9 +206,12 @@ def home():
         selection_rate=selection_rate
     )
 
+
+# Add a new application
 # Add a new application
 @app.route('/add', methods=['POST'])
 def add():
+
     company = request.form.get('company', '').strip()
     position = request.form.get('position', '').strip()
     date = request.form.get('date', '').strip()
@@ -111,8 +224,22 @@ def add():
     if error:
         return error, 400
 
-    conn = sqlite3.connect("jobs.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
+
+    # Limit applications in demo mode
+    if DEMO_MODE:
+
+        cursor.execute("BEGIN IMMEDIATE")
+
+        cursor.execute("SELECT COUNT(*) FROM applications")
+        total = cursor.fetchone()[0]
+
+        if total >= MAX_DEMO_APPLICATIONS:
+            conn.rollback()
+            conn.close()
+
+            return "Demo limit reached. Delete an application to add another.", 400
 
     cursor.execute("""
         INSERT INTO applications
@@ -125,27 +252,35 @@ def add():
 
     return redirect('/')
 
+
 # Delete an application
 @app.route('/delete/<int:id>', methods=['POST'])
 def delete(id):
-    conn = sqlite3.connect("jobs.db")
+
+    conn = get_db_connection()
     cursor = conn.cursor()
 
-    cursor.execute("DELETE FROM applications WHERE id = ?", (id,))
+    cursor.execute(
+        "DELETE FROM applications WHERE id = ?",
+        (id,)
+    )
 
     conn.commit()
     conn.close()
 
     return redirect('/')
+
+
 # Edit an application
 @app.route('/edit/<int:id>', methods=['GET', 'POST'])
 def edit(id):
 
-    conn = sqlite3.connect("jobs.db")
+    conn = get_db_connection()
     cursor = conn.cursor()
 
     cursor.execute(
-        "SELECT * FROM applications WHERE id = ?", (id,)
+        "SELECT * FROM applications WHERE id = ?",
+        (id,)
     )
 
     job = cursor.fetchone()
@@ -185,13 +320,18 @@ def edit(id):
 
     return render_template("edit.html", job=job)
 
+
 # Export applications as CSV
 @app.route('/export')
 def export():
-    conn = sqlite3.connect("jobs.db")
+
+    conn = get_db_connection()
     cursor = conn.cursor()
 
-    cursor.execute("SELECT * FROM applications ORDER BY id DESC")
+    cursor.execute(
+        "SELECT * FROM applications ORDER BY id DESC"
+    )
+
     applications = cursor.fetchall()
 
     conn.close()
@@ -204,12 +344,14 @@ def export():
     ])
 
     for job in applications:
+
         safe_job = [
             "'" + value if isinstance(value, str)
             and value.lstrip().startswith(('=', '+', '-', '@'))
             else value
             for value in job
         ]
+
         writer.writerow(safe_job)
 
     return Response(
@@ -222,5 +364,6 @@ def export():
     )
 
 
+# Run application
 if __name__ == '__main__':
     app.run(debug=False)
