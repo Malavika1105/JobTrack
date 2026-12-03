@@ -1,0 +1,302 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    color-scheme: dark;
+}
+
+/* Main background */
+body {
+    font-family: 'Inter', sans-serif;
+    background: #080f1e !important;
+    color: #7991a9;
+    min-height: 100vh;
+}
+
+/* Navigation bar */
+.navbar {
+    background: #253c64 !important;
+    border-bottom: 1px solid #25334a;
+    padding: 20px 0;
+}
+
+.navbar-brand {
+    color: #03305e !important;
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -1px;
+}
+
+.container {
+    max-width: 1200px;
+}
+
+/* Headings */
+h2, h4 {
+    font-weight: 700;
+    letter-spacing: -0.5px;
+}
+
+.text-muted {
+    color: #294b7b !important;
+}
+
+/* Dashboard cards */
+.card {
+    background: #111b2e;
+    color: #586e83;
+    border: 1px solid #25334a;
+    border-radius: 16px;
+    box-shadow: 0 4px 20px rgba(0,0,0,0.2) !important;
+    transition: transform 0.2s ease;
+}
+
+.card:hover {
+    transform: translateY(-2px);
+}
+
+.card h6 {
+    font-size: 14px;
+    font-weight: 500;
+}
+
+.card h2 {
+    font-size: 32px;
+    margin-bottom: 0;
+}
+
+.text-primary {
+    color: #6e8dad !important;
+}
+
+.text-secondary {
+    color: #94a3b8 !important;
+}
+
+.text-success {
+    color: #34d399 !important;
+}
+
+.text-warning {
+    color: #fbbf24 !important;
+}
+
+.text-danger {
+    color: #f87171 !important;
+}
+
+.text-info {
+    color: #a78bfa !important;
+}
+
+/* Input fields */
+.form-control, .form-select {
+    background-color: #080f1e;
+    color: #f1f5f9;
+    border: 1px solid #334155;
+    border-radius: 9px;
+    padding: 11px;
+}
+
+.form-control::placeholder {
+    color: #94a3b8;
+}
+
+.form-control:focus, .form-select:focus {
+    background-color: #080f1e;
+    color: #f1f5f9;
+    border-color: #3b82f6;
+    box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+
+.form-select {
+    --bs-form-select-bg-img: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='none' stroke='%2394a3b8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+label {
+    font-weight: 500;
+    margin-bottom: 7px;
+}
+
+/* Buttons */
+.btn {
+    border-radius: 8px;
+    font-weight: 500;
+    padding: 9px 16px;
+}
+
+.btn-primary {
+    background: #2563eb;
+    border-color: #2563eb;
+}
+
+.btn-success {
+    background: #047857;
+    border-color: #047857;
+}
+
+.btn-warning {
+    background: #422d12;
+    color: #fcd34d;
+    border-color: #854d0e;
+}
+
+.btn-danger {
+    background: #421f2a;
+    color: #fca5a5;
+    border-color: #7f1d1d;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+}
+
+/* Application table */
+.table {
+    --bs-table-bg: #111b2e;
+    --bs-table-color: #e2e8f0;
+    --bs-table-striped-bg: #162238;
+    --bs-table-striped-color: #e2e8f0;
+    --bs-table-border-color: #25334a;
+    --bs-table-hover-bg: #1e293b;
+    --bs-table-hover-color: #ffffff;
+
+    vertical-align: middle;
+    margin-bottom: 0;
+}
+
+.table th {
+    background: #080f1e;
+    color: #94a3b8;
+    padding: 14px;
+    font-size: 13px;
+}
+
+.table td {
+    padding: 14px;
+    font-size: 14px;
+}
+
+/* Status indicators */
+.status-badge {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 30px;
+    font-size: 12px;
+    font-weight: 600;
+}
+
+.status-applied {
+    background: #172e53;
+    color: #93c5fd;
+}
+
+.status-interview {
+    background: #422d12;
+    color: #fcd34d;
+}
+
+.status-selected {
+    background: #123b30;
+    color: #6ee7b7;
+}
+
+.status-rejected {
+    background: #421f2a;
+    color: #fca5a5;
+}
+
+/* Footer */
+footer {
+    text-align: center;
+    padding: 30px;
+    color: #94a3b8;
+    font-size: 13px;
+}
+
+/* Mobile responsiveness */
+@media (max-width: 768px) {
+    .card {
+        padding: 15px !important;
+    }
+
+    .table td, .table th {
+        padding: 10px;
+    }
+}
+/* Final dark theme corrections */
+
+html, body, body.bg-light {
+    background-color: #0b1120 !important;
+    color: #f1f5f9 !important;
+    min-height: 100vh;
+}
+
+/* Navigation bar */
+.navbar {
+    background: #111827 !important;
+    border-bottom: 1px solid #334155;
+}
+
+.navbar .navbar-brand {
+    color: #ffffff !important;
+    font-weight: 700;
+}
+
+.navbar .navbar-brand i,
+.navbar .navbar-brand span {
+    color: #60a5fa !important;
+}
+
+.navbar .text-muted {
+    color: #cbd5e1 !important;
+}
+
+/* Cards */
+.card {
+    background-color: #162032 !important;
+    color: #f1f5f9 !important;
+    box-shadow: none !important;
+}
+
+/* Headings */
+h2, h4, h5 {
+    color: #f1f5f9;
+}
+
+/* Descriptions and labels */
+.text-muted {
+    color: #a8b6ca !important;
+}
+
+label {
+    color: #e2e8f0 !important;
+}
+
+.card h6 {
+    color: #cbd5e1 !important;
+}
+
+/* Dashboard values */
+.text-primary {
+    color: #60a5fa !important;
+}
+
+.text-secondary {
+    color: #cbd5e1 !important;
+}
+
+.text-success {
+    color: #34d399 !important;
+}
+
+.text-warning {
+    color: #fbbf24 !important;
+}
+
+.text-danger {
+    color: #f87171 !important;
+}
+
+.text-info {
+    color: #a78bfa !important;
+}
